@@ -20,6 +20,18 @@
 - 前端：<http://127.0.0.1:8188/studio>
 - 健康检查：<http://127.0.0.1:8188/studio/api/health>
 
+## MCP 服务（给外部 agent）
+
+同一套生成能力另有一个独立进程的 MCP 服务，供**其它机器上的 agent**通过内网调用：
+
+- 地址：`http://192.168.112.112:8900/mcp`（Streamable HTTP），健康检查 `/health`
+- 入口：`mcp_server.py`，代码在 `src/filmline/mcp/`，依赖装在独立 venv（`.venv`）
+- 常驻：`systemctl status qwen-image-mcp`
+- 工具：`generate_image` / `edit_image` / `get_task` / `get_image` / `list_tasks` /
+  `cancel_task` / `capabilities`，异步任务制（单卡串行）
+
+细节、客户端接入方式与环境变量见 [docs/mcp.md](docs/mcp.md)。
+
 ## 前端
 
 React 19 + Vite 7 + TypeScript + Tailwind CSS v4，组件按 shadcn/ui 的写法手写
@@ -415,15 +427,18 @@ FILMLINE_AGENT_CONTEXT_WINDOW=1000000
 ```
 custom_nodes/filmline/
 ├── __init__.py                  # ComfyUI 入口：显式构造包 spec（不污染 sys.path）
+├── mcp_server.py                # MCP 服务入口（独立进程，见 docs/mcp.md）
 ├── src/filmline/
 │   ├── config.py  clock.py  errors.py
 │   ├── db/                      # 引擎、模型、user_version 迁移
 │   ├── domain/                  # DTO + 业务规则（不依赖 aiohttp）
 │   ├── agent/                   # 会话循环、SSE 事件、工具与提示
+│   ├── mcp/                     # MCP 工具层、任务队列、参考图入库
 │   └── api/                     # aiohttp 路由、响应信封
 ├── frontend/                    # React + Vite 源码
 │   └── src/{components,hooks,lib}
 ├── web/                         # 构建产物，由 ComfyUI 提供
+├── deploy/                      # systemd unit
 └── tests/                       # unittest
 ```
 

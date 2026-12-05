@@ -207,12 +207,21 @@ def image_workflow(
     tier: str = "1k",
     seed: int | None = None,
     refs: list[str] | None = None,
+    ref_loader: str = "asset",
     prefix: str = "filmline/image",
 ) -> Workflow:
+    """构造 Qwen-Image 工作流。
+
+    ``ref_loader`` 决定参考图怎么读：``asset`` 走 FilmlineLoadImage（路径相对本扩展
+    资产目录，供 Studio 使用）；``input`` 走 ComfyUI 原生 LoadImage（文件已在
+    ComfyUI 的 input 目录里，供 MCP 等外部入口先上传再生成）。
+    """
     if not 1 <= count <= 4:
         raise InvalidArgument("生成数量必须在 1-4 之间")
     if not prompt.strip():
         raise InvalidArgument("提示词不能为空")
+    if ref_loader not in ("asset", "input"):
+        raise InvalidArgument("ref_loader 只支持 asset / input")
 
     refs = refs or []
     if len(refs) > MAX_IMAGE_REFS:
@@ -279,10 +288,16 @@ def image_workflow(
         for index, path in enumerate(refs, start=1):
             loader_id = f"{10 + index}"
             scale_id = f"{30 + index}"
-            graph[loader_id] = {
-                "class_type": "FilmlineLoadImage",
-                "inputs": {"path": path},
-            }
+            if ref_loader == "input":
+                graph[loader_id] = {
+                    "class_type": "LoadImage",
+                    "inputs": {"image": path},
+                }
+            else:
+                graph[loader_id] = {
+                    "class_type": "FilmlineLoadImage",
+                    "inputs": {"path": path},
+                }
             graph[scale_id] = {
                 "class_type": "ImageScale",
                 "inputs": {

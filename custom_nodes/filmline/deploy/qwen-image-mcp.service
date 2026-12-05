@@ -1,0 +1,22 @@
+[Unit]
+Description=Qwen-Image MCP server (ComfyUI backend)
+After=network-online.target comfyui.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=inspur
+Group=inspur
+WorkingDirectory=/home/inspur/ComfyUI/custom_nodes/filmline
+Environment=HOME=/home/inspur
+Environment=PYTHONUNBUFFERED=1
+Environment=MCP_HOST=0.0.0.0
+Environment=MCP_PORT=8900
+EnvironmentFile=-/home/inspur/.config/filmline.env
+ExecStart=/home/inspur/ComfyUI/custom_nodes/filmline/.venv/bin/python mcp_server.py --transport http --host 0.0.0.0 --port 8900
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
